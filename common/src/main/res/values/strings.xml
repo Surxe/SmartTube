@@ -763,4 +763,18 @@
         <item quantity="one">%s second</item>
         <item quantity="other">%s seconds</item>
     </plurals>
+    <string name="games_open">Videos by game</string>
+    <string name="games_loading">Reading the whole channel. More games will appear when it is done.</string>
+    <string name="games_loaded">All %1$d videos loaded</string>
+    <string name="games_random_count">%1$d of %2$d</string>
+    <string name="games_open_desc">Sort by recent or random, rewatch</string>
+    <string name="games_options">Options</string>
+    <string name="games_press_to_change">Press to change</string>
+    <string name="games_other">Other</string>
+    <string name="games_sort_recent">Most recent</string>
+    <string name="games_sort_random">Random</string>
+    <string name="games_show">Show</string>
+    <string name="games_show_all">All videos</string>
+    <string name="games_show_watched">Rewatch (already watched)</string>
+    <string name="games_show_not_watched">Not watched yet</string>
 </resources>

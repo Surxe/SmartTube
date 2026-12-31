@@ -151,7 +151,7 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
     }
 
     public void showMenu(Video video) {
-        if (video == null) {
+        if (video == null || video.action != null) {
             return;
         }
 

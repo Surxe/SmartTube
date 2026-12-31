@@ -1,0 +1,63 @@
+# Games the channel's "Videos by game" screen can recognise.
+# Name|alias|alias... Matched as whole words, ignoring case and punctuation.
+# The name is an alias too. A game missing here is still found if the video links
+# to its Steam page or the channel puts the game in brackets in its titles.
+Slay the Spire|slaythespire|slaythespire2|slay the spire 2|slay the spire ii|spire|spire 1|spire 2|spire2|sts|sts2|dread mode|ascension 10|a10|ascension 20|a20|ironclad|necrobinder|osty|neow
+Legends of Runeterra|legendsofruneterra|runeterra|lor
+Riftbound|riftboundtcg|riftbound tcg|riftatlas
+Teamfight Tactics|teamfighttactics|tft
+League of Legends|leagueoflegends|league|adc
+World of Warcraft|worldofwarcraft|wow forever|world pvp|arcane mage|shadow priest|petless hunter|melee hunter|destroying alliance
+Guildrun
+Rocket League
+Path of Exile|path of exile 2|poe|poe2|ssfhc|gemling
+2XKO
+Shadowverse|shadowverse worlds beyond
+Magic: The Gathering|mtg|mtga|magic arena|cube draft
+Marvel Snap|marvelsnap
+Hearthstone|battlegrounds hearthstone
+Balatro
+Monster Train
+Griftlands
+Inscryption
+Wildfrost
+Cobalt Core
+Vampire Crawlers
+Vampire Survivors
+Loop Hero
+Luck Be a Landlord
+Super Auto Pets
+Backpack Battles
+The Bazaar
+Jackbox|jackbox party pack
+The Binding of Isaac|binding of isaac|isaac|tboi
+Helldivers 2|helldivers
+Project Zomboid
+Elden Ring|nightreign
+Hades|hades 2|hades ii
+Valheim
+Brotato|brotatoooo
+Celeste
+Frosthaven
+Against the Storm
+XCOM
+Deadlock
+Palworld
+Minecraft
+Among Us
+Ashes of Creation|aoc
+TCG Card Shop Simulator|tcg simulator|card shop simulator
+Clair Obscur: Expedition 33|clair obscur|expedition 33
+Black Myth: Wukong|wukong
+Ruined King
+New World
+Throne and Liberty
+Lost Ark
+Hogwarts Legacy
+Outer Wilds
+Portal 2
+Song of Nunu
+Diablo|diablo iv|diablo 4
+The Outlast Trials|outlast trials|outlast
+Death Must Die
+A Glimpse of Luna|glimpse of luna

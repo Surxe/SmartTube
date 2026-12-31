@@ -38,6 +38,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGrou
 import com.liskovsoft.smartyoutubetv2.common.app.views.BrowseView;
 import com.liskovsoft.smartyoutubetv2.common.misc.AppDataSourceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.games.ChannelGames;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager;
 import com.liskovsoft.smartyoutubetv2.common.misc.MediaServiceManager.AccountChangeListener;
 import com.liskovsoft.smartyoutubetv2.common.prefs.AccountsData;
@@ -703,7 +704,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     private void updateVideoGrid(BrowseSection section, Observable<MediaGroup> group, int column, boolean authCheck) {
         Log.d(TAG, "loadMultiGridHeader: Start loading section: " + section.getTitle());
 
-        authCheck(authCheck, () -> updateVideoGrid(section, group, column));
+        authCheck(authCheck, () -> updateVideoGrid(section, group, column, null));
     }
 
     private void updateVideoRows(BrowseSection section, Observable<List<MediaGroup>> groups) {
@@ -764,7 +765,10 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         mActions.add(updateAction);
     }
 
-    private void updateVideoGrid(BrowseSection section, Observable<MediaGroup> group, int column) {
+    /**
+     * @param firstCard button to show before the videos
+     */
+    private void updateVideoGrid(BrowseSection section, Observable<MediaGroup> group, int column, @Nullable Video firstCard) {
         disposeActions();
 
         if (getView() == null) {
@@ -797,6 +801,11 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
                                 Log.e(TAG, "Browse view has been unloaded from the memory. Low RAM?");
                                 getViewManager().startView(BrowseView.class);
                                 return;
+                            }
+
+                            // Part of the group, so that the grid counts it when the next page is added
+                            if (firstCard != null && baseGroup.getSize() <= 0) {
+                                baseGroup.addFirst(firstCard);
                             }
 
                             VideoGroup videoGroup = VideoGroup.from(baseGroup, mediaGroup);
@@ -931,7 +940,8 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
             return;
         }
 
-        updateVideoGrid(mCurrentSection, ChannelUploadsPresenter.instance(getContext()).obtainUploadsObservable(item), 1, false);
+        updateVideoGrid(mCurrentSection, ChannelUploadsPresenter.instance(getContext()).obtainUploadsObservable(item), 1,
+                item != null ? ChannelGames.createOpenCard(getContext(), item) : null);
     }
 
     private boolean belongsToChannelUploadsMultiGrid(Video item) {
