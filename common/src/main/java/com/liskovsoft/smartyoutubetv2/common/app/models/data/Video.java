@@ -110,6 +110,7 @@ public final class Video {
     private long durationMs = -1;
     private WeakReference<VideoGroup> group; // Memory leak fix. Used to get next page when scrolling.
     public List<NotificationState> notificationStates;
+    public Runnable action; // this is a button that looks like a video card
 
     public Video() {
        // NOP
@@ -681,7 +682,7 @@ public final class Video {
     }
 
     public boolean belongsToChannelUploads() {
-        return belongsToGroup(MediaGroup.TYPE_CHANNEL_UPLOADS);
+        return action == null && belongsToGroup(MediaGroup.TYPE_CHANNEL_UPLOADS);
     }
 
     public boolean belongsToSubscriptions() {

@@ -483,6 +483,19 @@ public class VideoGroup {
         tryAdd(idx, video);
     }
 
+    /**
+     * Put a button (see {@link Video#action}) before the videos
+     */
+    public void addFirst(Video button) {
+        if (mVideos == null) {
+            mVideos = new ArrayList<>();
+        }
+
+        button.groupPosition = mPosition;
+        button.setGroup(this);
+        mVideos.add(0, button);
+    }
+
     private boolean tryAdd(int idx, Video video) {
         if (video == null || video.isEmpty() || isChannelBlocked(video) || isWatchedSuggestion(video)) {
             return false;

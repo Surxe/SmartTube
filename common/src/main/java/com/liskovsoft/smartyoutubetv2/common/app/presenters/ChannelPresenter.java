@@ -18,12 +18,17 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.VideoMe
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.interfaces.VideoGroupPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.ChannelView;
 import com.liskovsoft.smartyoutubetv2.common.misc.BrowseProcessorManager;
+import com.liskovsoft.smartyoutubetv2.common.misc.games.ChannelGames;
+import com.liskovsoft.smartyoutubetv2.common.misc.games.ChannelIndex;
+import com.liskovsoft.smartyoutubetv2.common.misc.games.ChannelIndex.GameVideo;
 import com.liskovsoft.sharedutils.rx.RxHelper;
+import com.liskovsoft.smartyoutubetv2.common.utils.Utils;
 import com.liskovsoft.smartyoutubetv2.common.utils.LoadingManager;
 import io.reactivex.Observable;
 import io.reactivex.disposables.Disposable;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 public class ChannelPresenter extends BasePresenter<ChannelView> implements VideoGroupPresenter {
@@ -37,6 +42,12 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     private Disposable mScrollAction;
     private int mSortIdx;
     private Video mChannel;
+    private static final int MAX_PROCESSED_ROW = 200;
+    private ChannelIndex mGamesIndex;
+    private Video mGamesChannel; // not null when showing videos by game
+    private List<GameVideo> mGameVideos;
+    private VideoGroup mCardRow; // buttons above the videos
+    private List<VideoGroup> mGameRows; // videos keep only a weak reference to their row
 
     private interface OnChannelId {
         void onChannelId(String channelId);
@@ -65,11 +76,13 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     public void onViewInitialized() {
         super.onViewInitialized();
 
-        if (mChannelId != null) {
-            getView().clear();
+        if (mGamesChannel != null) {
+            loadGames();
+        } else if (mChannelId != null) {
+            clearView();
             updateRows(obtainChannelObservable(mChannelId));
         } else if (!mPendingGroups.isEmpty()) {
-            getView().clear();
+            clearView();
             for (List<MediaGroup> group : mPendingGroups) {
                 updateRows(group);
             }
@@ -92,6 +105,7 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         mChannelId = null;
         mPendingGroups.clear();
         disposeActions();
+        resetGames();
     }
 
     @Override
@@ -152,11 +166,12 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
         }
 
         disposeActions();
+        resetGames();
 
         mChannelId = channelId;
 
         if (getView() != null) {
-            getView().clear();
+            clearView();
             updateRows(obtainChannelObservable(channelId));
             // Fix double results. Prevent from doing the same in onViewInitialized()
             //mChannelId = null;
@@ -210,6 +225,8 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     public void updateRows(List<MediaGroup> mediaGroups) {
+        resetGames();
+
         if (getView() == null) { // starting from outside (e.g. MediaServiceManager)
             mChannelId = null;
             mPendingGroups.add(mediaGroups);
@@ -219,6 +236,8 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
 
         // The view could be running in the background
         getViewManager().startView(ChannelView.class);
+
+        showOpenGamesCard();
 
         for (MediaGroup mediaGroup : mediaGroups) {
             if (mediaGroup.getMediaItems() == null) {
@@ -304,10 +323,203 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
 
     public void clear() {
         if (getView() != null) {
-            getView().clear();
+            clearView();
         }
         mChannel = null;
         mChannelId = null;
+        resetGames();
+    }
+
+    /**
+     * Shows recent videos of the channel, one row per game
+     */
+    public void openChannelGames(Video item) {
+        if (item == null) {
+            return;
+        }
+
+        disposeActions();
+        clear();
+
+        mPendingGroups.clear();
+        mChannel = item;
+        mGamesChannel = item;
+
+        if (getView() != null) {
+            loadGames();
+        }
+
+        getViewManager().startView(ChannelView.class);
+    }
+
+    private void clearView() {
+        mCardRow = null;
+        getView().clear();
+    }
+
+    private void showCards(String title, Video... cards) {
+        mCardRow = VideoGroup.from(new ArrayList<>(Arrays.asList(cards)));
+        mCardRow.setId(mCardRow.hashCode());
+        mCardRow.setTitle(title);
+        getView().update(mCardRow);
+    }
+
+    private void showOpenGamesCard() {
+        if (mCardRow != null) { // the rows may come in several parts
+            return;
+        }
+
+        Video channel = mChannel;
+
+        if (channel == null) {
+            if (!Helpers.startsWith(mChannelId, "UC")) {
+                return;
+            }
+            channel = new Video();
+            channel.channelId = mChannelId;
+        }
+
+        showCards(getContext().getString(R.string.games_open), ChannelGames.createOpenCard(getContext(), channel));
+    }
+
+    private void showGamesOptionCards() {
+        ChannelGames games = new ChannelGames(getContext());
+        int[] shows = {R.string.games_show_all, R.string.games_show_watched, R.string.games_show_not_watched};
+        boolean isRandom = games.getSort() == ChannelGames.SORT_RANDOM;
+        String press = getContext().getString(R.string.games_press_to_change);
+        String image = mGamesChannel != null ? mGamesChannel.cardImageUrl : null;
+
+        showCards(getContext().getString(R.string.games_options),
+                ChannelGames.createCard(getContext().getString(R.string.search_sorting) + ": "
+                        + getContext().getString(isRandom ? R.string.games_sort_random : R.string.games_sort_recent), press, image, () -> {
+                    games.setSort(isRandom ? ChannelGames.SORT_RECENT : ChannelGames.SORT_RANDOM);
+                    showGames();
+                }),
+                ChannelGames.createCard(getContext().getString(R.string.games_show) + ": "
+                        + getContext().getString(shows[games.getShow()]), press, image, () -> {
+                    games.setShow((games.getShow() + 1) % shows.length);
+                    showGames();
+                }));
+    }
+
+    private void resetGames() {
+        if (mGamesIndex != null) {
+            mGamesIndex.removeListener(); // it goes on in the background
+        }
+        mGamesIndex = null;
+        mGamesChannel = null;
+        mGameVideos = null;
+        mGameRows = null;
+    }
+
+    private void loadGames() {
+        if (mGameVideos != null) { // the view was recreated
+            showGames();
+            return;
+        }
+
+        clearView();
+        getView().showProgressBar(true);
+
+        Video channel = mGamesChannel;
+
+        extractChannelId(channel, channelId -> {
+            if (mGamesChannel != channel) { // closed meanwhile
+                return;
+            }
+
+            if (!Helpers.startsWith(channelId, "UC")) {
+                onGamesError();
+                return;
+            }
+
+            mGamesIndex = ChannelIndex.instance(getContext(), channelId);
+            mGamesIndex.start(new ChannelIndex.Listener() {
+                @Override
+                public void onVideos(List<GameVideo> videos, boolean complete) {
+                    boolean isSame = mGameVideos != null && mGameVideos.size() == videos.size();
+                    if (!complete) {
+                        MessageHelpers.showLongMessage(getContext(), R.string.games_loading);
+                    } else if (mGameVideos != null && !isSame) {
+                        MessageHelpers.showMessage(getContext(), getContext().getString(R.string.games_loaded, videos.size()));
+                    }
+                    mGameVideos = videos;
+                    showGames();
+                }
+
+                @Override
+                public void onError() {
+                    onGamesError();
+                }
+            });
+        });
+    }
+
+    private void onGamesError() {
+        if (getView() != null) {
+            getView().showProgressBar(false);
+        }
+        MessageHelpers.showMessage(getContext(), R.string.nothing_found);
+    }
+
+    private void showGames() {
+        if (getView() == null || mGameVideos == null) {
+            return;
+        }
+
+        List<VideoGroup> rows = new ChannelGames(getContext()).toRows(mGameVideos);
+        mGameRows = rows;
+
+        clearView();
+        getView().showProgressBar(false);
+
+        if (rows.isEmpty()) {
+            MessageHelpers.showMessage(getContext(), R.string.nothing_found);
+        }
+
+        // NOTE: Crashes RecycleView IndexOutOfBoundsException when doing add immediately after clear
+        Utils.postDelayed(() -> {
+            if (getView() == null || mGameRows != rows) { // changed meanwhile
+                return;
+            }
+
+            showGamesOptionCards();
+
+            for (VideoGroup row : rows) {
+                getView().update(row);
+                if (row.getSize() <= MAX_PROCESSED_ROW) { // may send a request per video
+                    mBrowseProcessor.process(row);
+                }
+            }
+        }, 100);
+    }
+
+    private void showGamesOptions() {
+        ChannelGames games = new ChannelGames(getContext());
+        AppDialogPresenter dialogPresenter = AppDialogPresenter.instance(getContext());
+
+        List<OptionItem> sorting = new ArrayList<>();
+        int[][] sortTypes = {{R.string.games_sort_recent, ChannelGames.SORT_RECENT}, {R.string.games_sort_random, ChannelGames.SORT_RANDOM}};
+        for (int[] type : sortTypes) {
+            sorting.add(UiOptionItem.from(getContext().getString(type[0]), item -> {
+                games.setSort(type[1]);
+                showGames();
+            }, games.getSort() == type[1]));
+        }
+        dialogPresenter.appendRadioCategory(getContext().getString(R.string.search_sorting), sorting);
+
+        List<OptionItem> showing = new ArrayList<>();
+        int[][] showTypes = {{R.string.games_show_all, ChannelGames.SHOW_ALL}, {R.string.games_show_watched, ChannelGames.SHOW_WATCHED},
+                {R.string.games_show_not_watched, ChannelGames.SHOW_NOT_WATCHED}};
+        for (int[] type : showTypes) {
+            showing.add(UiOptionItem.from(getContext().getString(type[0]), item -> {
+                games.setShow(type[1]);
+                showGames();
+            }, games.getShow() == type[1]));
+        }
+        dialogPresenter.appendRadioCategory(getContext().getString(R.string.games_show), showing);
+
+        dialogPresenter.showDialog();
     }
 
     private void extractChannelId(Video item, OnChannelId callback) {
@@ -358,6 +570,11 @@ public class ChannelPresenter extends BasePresenter<ChannelView> implements Vide
     }
 
     public void onSearchSettingsClicked() {
+        if (mGamesChannel != null) {
+            showGamesOptions();
+            return;
+        }
+
         Observable<List<MediaGroup>> sorting = getContentService().getChannelSortingOptionsObserve(getChannelId());
         Disposable result = sorting.subscribe(
                 items -> {

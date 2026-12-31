@@ -76,6 +76,7 @@ public class ChannelUploadsMenuPresenter extends BaseMenuPresenter {
         // Doesn't need this since this is the main action.
         //appendOpenChannelUploadsButton();
         appendOpenChannelButton();
+        appendVideosByGameButton();
         appendUnsubscribeButton();
         appendMarkAsWatched();
         appendTogglePinVideoToSidebarButton();
@@ -99,6 +100,14 @@ public class ChannelUploadsMenuPresenter extends BaseMenuPresenter {
 
         mDialogPresenter.appendSingleButton(
                 UiOptionItem.from(getContext().getString(R.string.open_channel), optionItem -> ChannelPresenter.instance(getContext()).openChannel(mVideo)));
+    }
+
+    private void appendVideosByGameButton() {
+        mDialogPresenter.appendSingleButton(
+                UiOptionItem.from(getContext().getString(R.string.games_open), optionItem -> {
+                    mDialogPresenter.closeDialog();
+                    ChannelPresenter.instance(getContext()).openChannelGames(mVideo);
+                }));
     }
 
     private void appendUnsubscribeButton() {
